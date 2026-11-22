@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1517">
+<title>حفظ القرآن · Memorization</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#0B1517; --bg-1:#0E1A1C; --panel:#132225; --panel-2:#182C30;
+    --line:rgba(201,162,75,0.22); --gold:#C9A24B; --gold-soft:rgba(201,162,75,0.35);
+    --parchment:#EDE6D6; --muted:#8FA6A3; --green:#5BC08A; --green-soft:rgba(91,192,138,.5);
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; }
+  body{
+    font-family:'Work Sans',system-ui,sans-serif;
+    background:radial-gradient(1200px 820px at 50% -8%, #14282B 0%, var(--bg-1) 55%, var(--bg-0) 100%);
+    background-attachment:fixed; color:var(--parchment);
+    padding:18px 14px 48px; min-height:100vh;
+  }
+  .wrap{ max-width:760px; margin:0 auto; }
+  h1{ font-family:'Amiri',serif; font-size:30px; color:var(--gold); text-align:center; margin:2px 0 1px; }
+  .tagline{ text-align:center; color:var(--muted); font-size:12px; letter-spacing:.3px; margin-bottom:18px; }
+  .card{ background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:16px; }
+  .card h2{ font-family:'Amiri',serif; font-size:19px; color:var(--parchment); margin:0 0 12px; display:flex; align-items:center; gap:8px; }
+  .card h2 .en{ font-family:'Work Sans'; font-size:10px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); font-weight:600; }
+
+  /* hero */
+  .hero{ display:flex; gap:18px; align-items:center; flex-wrap:wrap; justify-content:center; }
+  .ring{ width:150px; height:150px; flex:0 0 auto; }
+  .ring circle{ fill:none; stroke-width:9; stroke-linecap:round; transform:rotate(-90deg); transform-origin:50% 50%; }
+  .ring .bg{ stroke:rgba(255,255,255,.07); }
+  .ring .fg{ stroke:url(#grad); transition:stroke-dashoffset .7s cubic-bezier(.3,1,.4,1); }
+  .ring .pct{ fill:var(--gold); font-family:'Work Sans'; font-weight:600; font-size:26px; text-anchor:middle; }
+  .ring .psub{ fill:var(--muted); font-family:'Amiri',serif; font-size:12px; text-anchor:middle; }
+  .chips{ flex:1 1 300px; display:grid; grid-template-columns:1fr 1fr; gap:10px; min-width:260px; }
+  .chip{ background:var(--panel-2); border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  .chip .lab{ font-family:'Amiri',serif; font-size:14px; color:var(--muted); }
+  .chip .val{ font-size:20px; font-weight:600; color:var(--parchment); margin-top:2px; }
+  .chip .val b{ color:var(--gold); font-weight:600; }
+  .chip .t{ color:var(--muted); font-size:12px; font-weight:400; }
+  .chip .mini{ height:5px; border-radius:3px; background:rgba(255,255,255,.08); margin-top:7px; overflow:hidden; }
+  .chip .mini i{ display:block; height:100%; background:var(--gold); border-radius:3px; transition:width .6s; }
+
+  /* milestones */
+  .mile{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  .badge{ display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 12px; border-radius:12px;
+    border:1px solid var(--line); background:var(--panel-2); min-width:62px; opacity:.45; filter:grayscale(.6); transition:.4s; }
+  .badge.on{ opacity:1; filter:none; border-color:var(--gold-soft); background:rgba(201,162,75,.12); }
+  .badge .ic{ font-size:19px; }
+  .badge .nm{ font-family:'Amiri',serif; font-size:13px; color:var(--gold); }
+  .badge .pc{ font-size:10px; color:var(--muted); }
+  .encourage{ margin-top:12px; text-align:center; font-family:'Amiri',serif; font-size:16px; line-height:1.9; color:var(--parchment); }
+  .encourage b{ color:var(--gold); }
+
+  /* mushaf map */
+  .legend{ display:flex; gap:14px; justify-content:center; color:var(--muted); font-size:11px; margin:-4px 0 12px; flex-wrap:wrap; }
+  .legend span{ display:inline-flex; align-items:center; gap:5px; }
+  .sw{ width:11px; height:11px; border-radius:2px; display:inline-block; }
+  .map{ display:grid; grid-template-columns:repeat(20,1fr); gap:2.5px; direction:ltr; }
+  .pg{ aspect-ratio:1; border-radius:2px; background:rgba(255,255,255,.05); cursor:pointer; transition:background .18s, transform .1s; }
+  .pg[data-odd="1"]{ background:rgba(255,255,255,.085); }
+  .pg.on{ background:linear-gradient(145deg,#E8C56B,#C9A24B); box-shadow:0 0 0 .5px rgba(201,162,75,.6) inset; }
+  .pg:hover{ transform:scale(1.35); z-index:2; position:relative; outline:1px solid var(--gold-soft); }
+  .maptip{ text-align:center; color:var(--muted); font-size:12px; margin-top:10px; min-height:18px; font-family:'Amiri',serif; }
+
+  /* juz strip */
+  .juzwrap{ display:grid; grid-template-columns:repeat(6,1fr); gap:8px; }
+  @media(max-width:460px){ .juzwrap{ grid-template-columns:repeat(5,1fr);} .map{ grid-template-columns:repeat(16,1fr);} .chips{ grid-template-columns:1fr 1fr; } }
+  .juz{ position:relative; border:1px solid var(--line); border-radius:10px; padding:8px 4px 6px; text-align:center; cursor:pointer; overflow:hidden; background:var(--panel-2); }
+  .juz .fill{ position:absolute; inset:auto 0 0 0; background:rgba(201,162,75,.16); z-index:0; transition:height .5s; }
+  .juz.done .fill{ background:rgba(91,192,138,.20); }
+  .juz > *{ position:relative; z-index:1; }
+  .juz .n{ font-family:'Amiri',serif; font-size:17px; color:var(--parchment); line-height:1.1; }
+  .juz .p{ font-size:10px; color:var(--muted); margin-top:2px; }
+  .juz.done .n{ color:var(--green); }
+  .juz .ck{ position:absolute; top:3px; left:5px; color:var(--green); font-size:11px; z-index:2; display:none; }
+  .juz.done .ck{ display:block; }
+
+  /* surah list */
+  .tools{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+  .tools input{ flex:1 1 140px; background:var(--panel-2); border:1px solid var(--line); color:var(--parchment);
+    border-radius:10px; padding:8px 11px; font-family:'Amiri',serif; font-size:15px; outline:none; }
+  .tools input:focus{ border-color:var(--gold-soft); }
+  .filt{ display:flex; gap:5px; }
+  .filt button{ background:var(--panel-2); border:1px solid var(--line); color:var(--muted); border-radius:999px;
+    padding:6px 11px; font-family:'Amiri',serif; font-size:13px; cursor:pointer; }
+  .filt button.on{ background:rgba(201,162,75,.14); color:var(--gold); border-color:var(--gold-soft); }
+  .srow{ border:1px solid var(--line); border-radius:12px; margin-bottom:8px; overflow:hidden; background:var(--panel-2); }
+  .shead{ display:flex; align-items:center; gap:10px; padding:10px 12px; cursor:pointer; position:relative; }
+  .shead .num{ font-size:12px; color:var(--muted); width:26px; text-align:center; flex:0 0 auto; }
+  .shead .nm{ flex:1 1 auto; min-width:0; }
+  .shead .ar{ font-family:'Amiri',serif; font-size:20px; color:var(--parchment); line-height:1.15; }
+  .shead.done .ar{ color:var(--green); }
+  .shead .meta{ font-size:11px; color:var(--muted); }
+  .shead .bar{ flex:0 0 76px; height:7px; border-radius:4px; background:rgba(255,255,255,.08); overflow:hidden; }
+  .shead .bar i{ display:block; height:100%; width:0; background:var(--gold); border-radius:4px; transition:width .5s; }
+  .shead.done .bar i{ background:var(--green); }
+  .shead .chev{ flex:0 0 auto; color:var(--muted); font-size:12px; transition:transform .2s; padding:4px; }
+  .srow.open .chev{ transform:rotate(90deg); }
+  .pages{ display:none; flex-wrap:wrap; gap:5px; padding:4px 12px 12px; }
+  .srow.open .pages{ display:flex; }
+  .pchip{ font-size:11px; color:var(--muted); border:1px solid var(--line); border-radius:7px; padding:4px 7px;
+    cursor:pointer; background:rgba(255,255,255,.03); min-width:34px; text-align:center; }
+  .pchip.on{ background:linear-gradient(145deg,#E8C56B,#C9A24B); color:#241a06; border-color:var(--gold-soft); font-weight:600; }
+  .tick{ flex:0 0 auto; width:22px; height:22px; border-radius:50%; border:1.5px solid var(--gold-soft); display:flex; align-items:center; justify-content:center; color:transparent; font-size:13px; }
+  .shead.done .tick{ background:var(--green); border-color:var(--green); color:#07140d; }
+  .shead.part .tick{ border-color:var(--gold); color:var(--gold); }
+  .shead.part .tick::after{ content:'•'; }
+
+  .foot{ text-align:center; color:var(--muted); font-size:11px; margin-top:8px; }
+  .foot button{ background:none; border:1px solid var(--line); color:var(--muted); border-radius:8px; padding:6px 12px; cursor:pointer; font-size:12px; }
+  .foot button:hover{ color:var(--gold); border-color:var(--gold-soft); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>حِفْظُ القُرْآن</h1>
+  <div class="tagline">متابعة الحفظ · Qur'an Memorization Tracker</div>
+
+  <div class="card">
+    <div class="hero">
+      <svg class="ring" viewBox="0 0 120 120" aria-label="progress">
+        <defs><linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#E8C56B"/><stop offset="1" stop-color="#C9A24B"/></linearGradient></defs>
+        <circle class="bg" cx="60" cy="60" r="52"/>
+        <circle class="fg" id="ringFg" cx="60" cy="60" r="52"/>
+        <text class="pct" id="ringPct" x="60" y="60" dy="8">0%</text>
+        <text class="psub" x="60" y="60" dy="26">من القرآن</text>
+      </svg>
+      <div class="chips">
+        <div class="chip"><div class="lab">الآيات</div><div class="val"><b id="cAy">0</b> <span class="t">/ 6236</span></div><div class="mini"><i id="mAy"></i></div></div>
+        <div class="chip"><div class="lab">الصفحات</div><div class="val"><b id="cPg">0</b> <span class="t">/ 604</span></div><div class="mini"><i id="mPg"></i></div></div>
+        <div class="chip"><div class="lab">السُّوَر</div><div class="val"><b id="cSu">0</b> <span class="t">/ 114</span></div><div class="mini"><i id="mSu"></i></div></div>
+        <div class="chip"><div class="lab">الأجزاء</div><div class="val"><b id="cJz">0</b> <span class="t">/ 30</span></div><div class="mini"><i id="mJz"></i></div></div>
+      </div>
+    </div>
+    <div class="mile" id="mile"></div>
+    <div class="encourage" id="encourage"></div>
+  </div>
+
+  <div class="card">
+    <h2>الأجزاء <span class="en">Juz' · tap to toggle</span></h2>
+    <div class="juzwrap" id="juzwrap"></div>
+  </div>
+
+  <div class="card">
+    <h2>خريطة المصحف <span class="en">Mushaf map · 604 pages</span></h2>
+    <div class="legend">
+      <span><i class="sw" style="background:linear-gradient(145deg,#E8C56B,#C9A24B)"></i> محفوظة</span>
+      <span><i class="sw" style="background:rgba(255,255,255,.08)"></i> غير محفوظة</span>
+      <span>انقر صفحة لتبديلها</span>
+    </div>
+    <div class="map" id="map"></div>
+    <div class="maptip" id="maptip">&nbsp;</div>
+  </div>
+
+  <div class="card">
+    <h2>السُّوَر <span class="en">Surahs · tap to mark, ▸ for pages</span></h2>
+    <div class="tools">
+      <input id="search" placeholder="ابحث عن سورة…" inputmode="search">
+      <div class="filt" id="filt">
+        <button data-f="all" class="on">الكل</button>
+        <button data-f="prog">قيد الحفظ</button>
+        <button data-f="todo">لم تبدأ</button>
+        <button data-f="done">مكتملة</button>
+      </div>
+    </div>
+    <div id="slist"></div>
+  </div>
+
+  <div class="foot">
+    <button id="reset">إعادة التعيين إلى وضعي الحالي</button>
+    <div style="margin-top:8px">يُحفظ تقدّمك تلقائيًا على هذا الجهاز.</div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const SURAHS=[
+[1,"ٱلْفَاتِحَة","Al-Faatiha",7,1,1,1],[2,"البَقَرَة","Al-Baqara",286,2,49,1],[3,"آلِ عِمۡرَان","Aal-i-Imraan",200,50,76,3],[4,"النِّسَاء","An-Nisaa",176,77,106,4],[5,"المَائـِدَة","Al-Maaida",120,106,127,6],[6,"الأَنۡعَام","Al-An'aam",165,128,150,7],[7,"الأَعۡرَاف","Al-A'raaf",206,151,176,8],[8,"الأَنفَال","Al-Anfaal",75,177,186,9],[9,"التَّوۡبَة","At-Tawba",129,187,207,10],[10,"يُونُس","Yunus",109,208,221,11],[11,"هُود","Hud",123,221,235,11],[12,"يُوسُف","Yusuf",111,235,248,12],[13,"الرَّعۡد","Ar-Ra'd",43,249,255,13],[14,"إِبۡرَاهِيم","Ibrahim",52,255,261,13],[15,"الحِجۡر","Al-Hijr",99,262,267,14],[16,"النَّحۡل","An-Nahl",128,267,281,14],[17,"الإِسۡرَاء","Al-Israa",111,282,293,15],[18,"الكَهۡف","Al-Kahf",110,293,304,15],[19,"مَرۡيَم","Maryam",98,305,312,16],[20,"طه","Taa-Haa",135,312,321,16],[21,"الأَنبِيَاء","Al-Anbiyaa",112,322,331,17],[22,"الحَج","Al-Hajj",78,332,341,17],[23,"المُؤۡمِنُون","Al-Muminoon",118,342,349,18],[24,"النُّور","An-Noor",64,350,359,18],[25,"الفُرۡقَان","Al-Furqaan",77,359,366,18],[26,"الشُّعَرَاء","Ash-Shu'araa",227,367,376,19],[27,"النَّمۡل","An-Naml",93,377,385,19],[28,"القَصَص","Al-Qasas",88,385,396,20],[29,"العَنكَبُوت","Al-Ankaboot",69,396,404,20],[30,"الرُّوم","Ar-Room",60,404,410,21],[31,"لُقۡمَان","Luqman",34,411,414,21],[32,"السَّجۡدَة","As-Sajda",30,415,417,21],[33,"الأَحۡزَاب","Al-Ahzaab",73,418,427,21],[34,"سَبَإ","Saba",54,428,434,22],[35,"فَاطِر","Faatir",45,434,440,22],[36,"يسٓ","Yaseen",83,440,445,22],[37,"الصَّافَّات","As-Saaffaat",182,446,452,23],[38,"صٓ","Saad",88,453,458,23],[39,"الزُّمَر","Az-Zumar",75,458,467,23],[40,"غَافِر","Ghafir",85,467,476,24],[41,"فُصِّلَتۡ","Fussilat",54,477,482,24],[42,"الشُّورَى","Ash-Shura",53,483,489,25],[43,"الزُّخۡرُف","Az-Zukhruf",89,489,495,25],[44,"الدُّخَان","Ad-Dukhaan",59,496,498,25],[45,"الجَاثِيَة","Al-Jaathiya",37,499,502,25],[46,"الأَحۡقَاف","Al-Ahqaf",35,502,506,26],[47,"مُحَمَّد","Muhammad",38,507,510,26],[48,"الفَتۡح","Al-Fath",29,511,515,26],[49,"الحُجُرَات","Al-Hujuraat",18,515,517,26],[50,"قٓ","Qaaf",45,518,520,26],[51,"الذَّارِيَات","Adh-Dhaariyat",60,520,523,26],[52,"الطُّور","At-Tur",49,523,525,27],[53,"النَّجۡم","An-Najm",62,526,528,27],[54,"القَمَر","Al-Qamar",55,528,531,27],[55,"الرَّحۡمَٰن","Ar-Rahmaan",78,531,534,27],[56,"الوَاقِعَة","Al-Waaqia",96,534,537,27],[57,"الحَدِيد","Al-Hadid",29,537,541,27],[58,"المُجَادلَة","Al-Mujaadila",22,542,545,28],[59,"الحَشۡر","Al-Hashr",24,545,548,28],[60,"المُمۡتَحنَة","Al-Mumtahana",13,549,551,28],[61,"الصَّف","As-Saff",14,551,552,28],[62,"الجُمُعَة","Al-Jumu'a",11,553,554,28],[63,"المُنَافِقُون","Al-Munaafiqoon",11,554,555,28],[64,"التَّغَابُن","At-Taghaabun",18,556,557,28],[65,"الطَّلَاق","At-Talaaq",12,558,559,28],[66,"التَّحۡرِيم","At-Tahrim",12,560,561,28],[67,"المُلۡك","Al-Mulk",30,562,564,29],[68,"القَلَم","Al-Qalam",52,564,566,29],[69,"الحَاقَّة","Al-Haaqqa",52,566,568,29],[70,"المَعَارِج","Al-Ma'aarij",44,568,570,29],[71,"نُوح","Nooh",28,570,571,29],[72,"الجِن","Al-Jinn",28,572,573,29],[73,"المُزَّمِّل","Al-Muzzammil",20,574,575,29],[74,"المُدَّثِّر","Al-Muddaththir",56,575,577,29],[75,"القِيَامَة","Al-Qiyaama",40,577,578,29],[76,"الإِنسَان","Al-Insaan",31,578,580,29],[77,"المُرۡسَلَات","Al-Mursalaat",50,580,581,29],[78,"النَّبَإ","An-Naba",40,582,583,30],[79,"النَّازِعَات","An-Naazi'aat",46,583,584,30],[80,"عَبَس","Abasa",42,585,585,30],[81,"التَّكۡوِير","At-Takwir",29,586,586,30],[82,"الانفِطَار","Al-Infitaar",19,587,587,30],[83,"المُطَفِّفِين","Al-Mutaffifin",36,587,589,30],[84,"الانشِقَاق","Al-Inshiqaaq",25,589,589,30],[85,"البُرُوج","Al-Burooj",22,590,590,30],[86,"الطَّارِق","At-Taariq",17,591,591,30],[87,"الأَعۡلَى","Al-A'laa",19,591,592,30],[88,"الغَاشِيَة","Al-Ghaashiya",26,592,592,30],[89,"الفَجۡر","Al-Fajr",30,593,594,30],[90,"البَلَد","Al-Balad",20,594,594,30],[91,"الشَّمۡس","Ash-Shams",15,595,595,30],[92,"اللَّيۡل","Al-Lail",21,595,596,30],[93,"الضُّحَى","Ad-Dhuhaa",11,596,596,30],[94,"الشَّرۡح","Ash-Sharh",8,596,596,30],[95,"التِّين","At-Tin",8,597,597,30],[96,"العَلَق","Al-Alaq",19,597,597,30],[97,"القَدۡر","Al-Qadr",5,598,598,30],[98,"البَيِّنَة","Al-Bayyina",8,598,599,30],[99,"الزَّلۡزَلَة","Az-Zalzala",8,599,599,30],[100,"العَادِيَات","Al-Aadiyaat",11,599,600,30],[101,"القَارِعَة","Al-Qaari'a",11,600,600,30],[102,"التَّكَاثُر","At-Takaathur",8,600,600,30],[103,"العَصۡر","Al-Asr",3,601,601,30],[104,"الهُمَزَة","Al-Humaza",9,601,601,30],[105,"الفِيل","Al-Fil",5,601,601,30],[106,"قُرَيۡش","Quraish",4,602,602,30],[107,"المَاعُون","Al-Maa'un",7,602,602,30],[108,"الكَوۡثَر","Al-Kawthar",3,602,602,30],[109,"الكَافِرُون","Al-Kaafiroon",6,603,603,30],[110,"النَّصۡر","An-Nasr",3,603,603,30],[111,"المَسَد","Al-Masad",5,603,603,30],[112,"الإِخۡلَاص","Al-Ikhlaas",4,604,604,30],[113,"الفَلَق","Al-Falaq",5,604,604,30],[114,"النَّاس","An-Naas",6,604,604,30]
+];
+const JUZP=[1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
+const AYP=[7,5,11,8,5,8,11,9,4,8,7,7,5,5,8,4,7,7,7,8,7,4,8,10,6,7,5,5,4,6,6,8,5,4,5,6,3,4,8,3,4,4,3,5,5,5,7,1,4,9,6,7,7,8,8,7,9,9,7,6,8,9,8,7,6,11,8,8,5,4,8,8,7,6,8,6,6,5,3,5,4,3,7,4,7,7,8,6,9,5,7,5,3,7,4,8,8,6,7,6,7,7,8,8,5,3,3,4,4,4,6,8,5,5,4,5,7,7,6,6,6,7,6,8,5,5,7,8,10,9,8,9,8,7,9,5,8,9,4,7,9,8,6,7,6,5,4,5,6,8,11,11,8,7,6,8,6,10,6,8,6,8,9,16,10,7,6,6,6,4,4,7,8,9,8,11,8,8,9,8,7,5,7,9,8,6,6,7,7,6,5,5,4,7,7,7,7,4,7,7,7,6,7,5,6,5,7,6,8,6,5,8,9,11,8,9,8,10,9,9,8,7,7,9,9,8,8,9,9,10,7,9,11,9,10,10,8,8,7,6,9,11,6,9,8,9,8,8,5,8,5,10,6,8,6,5,8,6,9,9,10,15,16,20,19,20,15,8,12,8,8,12,10,8,7,8,6,9,8,8,10,7,10,10,11,11,9,8,9,11,10,8,11,11,5,7,7,11,8,8,13,9,14,13,11,14,13,13,13,12,19,15,25,14,13,12,11,11,15,12,10,10,14,11,9,13,15,9,9,11,11,5,10,8,7,8,8,9,9,8,6,17,10,15,17,15,15,15,14,10,10,7,4,5,7,10,5,3,5,9,9,12,11,12,12,10,19,20,21,23,28,25,23,24,23,21,13,9,13,9,11,8,13,12,10,8,8,7,7,8,7,9,11,7,7,10,8,9,7,8,7,7,11,11,10,9,8,9,9,10,11,8,9,6,11,9,10,6,9,7,8,5,8,7,4,8,11,7,7,8,9,8,9,9,8,7,12,8,6,13,15,13,14,16,13,24,27,25,26,24,27,29,16,10,16,19,22,10,5,11,10,9,7,9,11,7,8,9,9,8,7,9,9,8,11,8,11,9,9,9,8,8,10,5,7,9,13,7,12,12,11,14,13,13,16,18,21,20,13,9,10,10,9,6,8,7,11,8,10,9,9,6,8,5,5,7,7,15,20,16,24,21,23,17,18,26,18,24,21,22,22,24,27,27,34,26,23,8,7,6,5,6,5,10,4,6,7,8,5,6,7,9,8,7,7,9,9,5,7,7,5,12,14,19,27,18,26,28,29,15,18,13,15,19,18,30,28,26,20,25,31,30,25,31,42,29,25,28,27,22,32,30,23,27,29,26,27,12,18,21,17,14,14,15];
+
+const TOTAL_PAGES=604, TOTAL_AYAHS=6236, KEY='hifz.pages.v1';
+const juzPages = j => [JUZP[j-1], (j<30 ? JUZP[j]-1 : 604)];           // [from,to]
+const surPages = s => [SURAHS[s-1][4], SURAHS[s-1][5]];
+
+// ---- state ----
+let done = load();
+function load(){
+  try{ const a=JSON.parse(localStorage.getItem(KEY)); if(Array.isArray(a)) return new Set(a); }catch(e){}
+  return seed();
+}
+function seed(){
+  const d=new Set();
+  const addRange=(a,b)=>{ for(let p=a;p<=b;p++) d.add(p); };
+  [1,2,3,4,5,6,18,19,25,36].forEach(s=>{ const [a,b]=surPages(s); addRange(a,b); });
+  for(let j=26;j<=30;j++){ const [a,b]=juzPages(j); addRange(a,b); }
+  return d;
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify([...done])); }catch(e){} }
+
+// ---- derived ----
+function pagesDone(){ return done.size; }
+function ayahsDone(){ let n=0; done.forEach(p=> n+=AYP[p-1]||0); return n; }
+function surDonePages(s){ const [a,b]=surPages(s); let n=0; for(let p=a;p<=b;p++) if(done.has(p)) n++; return n; }
+function surTotalPages(s){ const [a,b]=surPages(s); return b-a+1; }
+function surDone(s){ return surDonePages(s)===surTotalPages(s); }
+function juzDonePages(j){ const [a,b]=juzPages(j); let n=0; for(let p=a;p<=b;p++) if(done.has(p)) n++; return n; }
+function juzTotalPages(j){ const [a,b]=juzPages(j); return b-a+1; }
+function countSur(){ let n=0; for(let s=1;s<=114;s++) if(surDone(s)) n++; return n; }
+function countJuz(){ let n=0; for(let j=1;j<=30;j++) if(juzDonePages(j)===juzTotalPages(j)) n++; return n; }
+
+// ---- build static ----
+const map=document.getElementById('map'), pageCells=[];
+for(let p=1;p<=604;p++){
+  const c=document.createElement('div'); c.className='pg'; c.dataset.p=p;
+  // juz parity tint
+  let jz=1; for(let j=30;j>=1;j--){ if(p>=JUZP[j-1]){ jz=j; break; } }
+  c.dataset.odd = (jz%2) ? '1':'0';
+  c.addEventListener('click',()=>togglePage(p));
+  c.addEventListener('mouseenter',()=>{ document.getElementById('maptip').textContent = tipFor(p); });
+  map.appendChild(c); pageCells[p]=c;
+}
+map.addEventListener('mouseleave',()=>{ document.getElementById('maptip').innerHTML='&nbsp;'; });
+function tipFor(p){
+  const on=done.has(p)?'✓ محفوظة':'غير محفوظة';
+  const s=SURAHS.find(x=>p>=x[4]&&p<=x[5]);
+  return 'صفحة '+p+' · '+(s?s[1]:'')+' · '+on;
+}
+
+const juzwrap=document.getElementById('juzwrap'), juzCells=[];
+const arNum=n=>n.toLocaleString('ar-EG');
+for(let j=1;j<=30;j++){
+  const [a,b]=juzPages(j);
+  const el=document.createElement('div'); el.className='juz'; el.dataset.j=j;
+  el.innerHTML='<div class="fill"></div><div class="ck">✓</div><div class="n">'+arNum(j)+'</div><div class="p">ص '+a+'–'+b+'</div>';
+  el.addEventListener('click',()=>toggleJuz(j));
+  juzwrap.appendChild(el); juzCells[j]=el;
+}
+
+const slist=document.getElementById('slist'), surRows=[];
+SURAHS.forEach(S=>{
+  const [n,ar,en,ay,sp,ep,jz]=S;
+  const row=document.createElement('div'); row.className='srow'; row.dataset.n=n;
+  const head=document.createElement('div'); head.className='shead';
+  head.innerHTML='<div class="tick"></div>'+
+    '<div class="num">'+arNum(n)+'</div>'+
+    '<div class="nm"><div class="ar">'+ar+'</div><div class="meta">'+en+' · '+ay+' آية · ص '+sp+(ep>sp?('–'+ep):'')+' · جزء '+arNum(jz)+'</div></div>'+
+    '<div class="bar"><i></i></div><div class="chev">▸</div>';
+  const pages=document.createElement('div'); pages.className='pages';
+  const pchips=[];
+  for(let p=sp;p<=ep;p++){ const c=document.createElement('div'); c.className='pchip'; c.textContent=p;
+    c.addEventListener('click',e=>{ e.stopPropagation(); togglePage(p); }); pages.appendChild(c); pchips[p]=c; }
+  head.addEventListener('click',e=>{ if(e.target.classList.contains('chev')){ row.classList.toggle('open'); } else toggleSurah(n); });
+  head.querySelector('.chev').addEventListener('click',e=>{ e.stopPropagation(); row.classList.toggle('open'); });
+  row.appendChild(head); row.appendChild(pages); slist.appendChild(row);
+  surRows[n]={row,head,bar:head.querySelector('.bar i'),pchips};
+});
+
+// milestones
+const MILE=[[25,'الرُّبع','¼'],[33.33,'الثُّلث','⅓'],[50,'النِّصف','½'],[66.66,'الثُّلثان','⅔'],[75,'ثلاثة أرباع','¾'],[100,'خَتْمة','★']];
+const mileEl=document.getElementById('mile');
+MILE.forEach(m=>{ const b=document.createElement('div'); b.className='badge';
+  b.innerHTML='<div class="ic">'+m[2]+'</div><div class="nm">'+m[1]+'</div><div class="pc">'+Math.round(m[0])+'%</div>'; mileEl.appendChild(b); });
+
+// ---- toggles ----
+function togglePage(p){ if(done.has(p)) done.delete(p); else done.add(p); commit(); }
+function toggleSurah(s){ const [a,b]=surPages(s); const full=surDone(s);
+  for(let p=a;p<=b;p++){ if(full) done.delete(p); else done.add(p); } commit(); }
+function toggleJuz(j){ const [a,b]=juzPages(j); const full=juzDonePages(j)===juzTotalPages(j);
+  for(let p=a;p<=b;p++){ if(full) done.delete(p); else done.add(p); } commit(); }
+function commit(){ save(); refresh(); }
+
+// ---- render ----
+const C=2*Math.PI*52;
+document.getElementById('ringFg').style.strokeDasharray=C;
+function refresh(){
+  const ay=ayahsDone(), pg=pagesDone(), su=countSur(), jz=countJuz();
+  const pct=ay/TOTAL_AYAHS;
+  document.getElementById('ringFg').style.strokeDashoffset = C*(1-pct);
+  document.getElementById('ringPct').textContent = (pct*100).toFixed(pct>0&&pct<0.1?1:0)+'%';
+  set('cAy',arNum(ay)); set('cPg',arNum(pg)); set('cSu',arNum(su)); set('cJz',arNum(jz));
+  w('mAy',ay/TOTAL_AYAHS); w('mPg',pg/604); w('mSu',su/114); w('mJz',jz/30);
+  // mushaf
+  for(let p=1;p<=604;p++) pageCells[p].classList.toggle('on',done.has(p));
+  // juz
+  for(let j=1;j<=30;j++){ const t=juzTotalPages(j), d=juzDonePages(j);
+    juzCells[j].querySelector('.fill').style.height=(100*d/t)+'%';
+    juzCells[j].classList.toggle('done',d===t); }
+  // surahs
+  for(let s=1;s<=114;s++){ const r=surRows[s]; const tp=surTotalPages(s), dp=surDonePages(s);
+    r.bar.style.width=(100*dp/tp)+'%';
+    r.head.classList.toggle('done',dp===tp);
+    r.head.classList.toggle('part',dp>0&&dp<tp);
+    const [a,b]=surPages(s); for(let p=a;p<=b;p++) r.pchips[p].classList.toggle('on',done.has(p));
+  }
+  // milestones
+  mileEl.querySelectorAll('.badge').forEach((b,i)=> b.classList.toggle('on', pct*100 >= MILE[i][0]-0.01));
+  // encourage
+  document.getElementById('encourage').innerHTML = encourage(pct,su,jz);
+  applyFilter();
+}
+function set(id,v){ document.getElementById(id).textContent=v; }
+function w(id,f){ document.getElementById(id).style.width=Math.min(100,100*f)+'%'; }
+
+function encourage(pct,su,jz){
+  const p=Math.round(pct*100);
+  // nearest surah to completion (partial, fewest pages remaining)
+  let best=null,bestRem=1e9;
+  for(let s=1;s<=114;s++){ const rem=surTotalPages(s)-surDonePages(s);
+    if(rem>0 && surDonePages(s)>0 && rem<bestRem){ bestRem=rem; best=s; } }
+  // else nearest not-started small surah
+  if(!best){ for(let s=114;s>=1;s--){ if(surDonePages(s)===0){ const rem=surTotalPages(s); if(rem<bestRem){bestRem=rem;best=s;} } } }
+  let line;
+  if(p>=100) line='اللَّهُمَّ اجعله حُجَّةً لك لا عليك — <b>أتممتَ حفظ القرآن</b> 🤍';
+  else if(p===0) line='ابدأ بخطوة — كل صفحة نور.';
+  else line='حفظتَ <b>'+arNum(p)+'٪</b> من القرآن — <b>'+arNum(su)+'</b> سورة و<b>'+arNum(jz)+'</b> جزءًا. واصِل.';
+  if(best && p<100){ const nm=SURAHS[best-1][1];
+    line += '<br><span style="color:var(--muted);font-size:14px">أقرب سورة لإتمامها: '+nm+' — باقٍ '+arNum(bestRem)+' '+(bestRem===1?'صفحة':'صفحات')+'</span>'; }
+  return line;
+}
+
+// ---- filter / search ----
+let curFilter='all', curSearch='';
+document.getElementById('filt').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
+  document.querySelectorAll('.filt button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
+  curFilter=b.dataset.f; applyFilter(); });
+document.getElementById('search').addEventListener('input',e=>{ curSearch=e.target.value.trim().toLowerCase(); applyFilter(); });
+function norm(s){ return s.replace(/[ًٌٍَُِّْـٰ]/g,'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').toLowerCase(); }
+function applyFilter(){
+  const q=norm(curSearch);
+  for(let s=1;s<=114;s++){ const r=surRows[s]; const dp=surDonePages(s), tp=surTotalPages(s);
+    let okF = curFilter==='all' || (curFilter==='done'&&dp===tp) || (curFilter==='todo'&&dp===0) || (curFilter==='prog'&&dp>0&&dp<tp);
+    let okS = !q || norm(SURAHS[s-1][1]).includes(q) || SURAHS[s-1][2].toLowerCase().includes(q) || String(s)===curSearch;
+    r.row.style.display = (okF&&okS)?'':'none';
+  }
+}
+
+document.getElementById('reset').addEventListener('click',()=>{
+  if(confirm('إعادة التعيين إلى حفظك الحالي (الفاتحة–الأنعام، الكهف، مريم، الفرقان، يس، والجزء ٢٦ إلى آخر القرآن)؟')){
+    done=seed(); commit();
+  }
+});
+
+refresh();
+</script>
+</body>
+</html>
