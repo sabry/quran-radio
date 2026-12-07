@@ -2703,7 +2703,7 @@
       startAyah: item.startAyah, endAyah: item.endAyah || SURAH_AYAT[item.surahId] || 9999,
       surahAyat: SURAH_AYAT[item.surahId] || 999, hasTiming: !!unitCtx.hasTiming, roam: false,
       finalItem: itemIdx === unitState.items.length - 1,   // only the last surah stops mid-file
-      startT0: 0, endT1: null, playStart: 0, playEnd: Infinity,
+      startT0: 0, endT1: null, refStartFrac: null, refEndFrac: null, playStart: 0, playEnd: Infinity,
       seekTime: (seekTime != null ? seekTime : null),
       trimApplied: false, timingsReady: false, recoveries: 0, resumeAt: null, token
     };
@@ -2729,12 +2729,11 @@
           const sA = nearestTiming(tim, cur.startAyah); if(sA) cur.startT0 = sA.t0;
           const eA = nearestTiming(tim, item.endAyah || cur.endAyah); if(eA) cur.endT1 = eA.t1;
           cur.hasTiming = true;
-        } else cur.hasTiming = false;
-        cur.timingsReady = true; applyUnitTrim(); startUnitTick();
-      }).catch(() => { if(cur && cur.token === token){ cur.hasTiming = false; cur.timingsReady = true; applyUnitTrim(); startUnitTick(); } });
+          cur.timingsReady = true; applyUnitTrim(); startUnitTick();
+        } else { unitApproxFromRef(item, token); }   // flagged timed but no timing for this surah
+      }).catch(() => { unitApproxFromRef(item, token); });
     } else {
-      cur.hasTiming = false; cur.timingsReady = true;
-      applyUnitTrim(); startUnitTick();
+      unitApproxFromRef(item, token);   // this reciter has no timings → estimate from a timed Hafs reference
     }
     // Text is best-effort — only riwayat with a published mushaf show verses.
     buildAyat(track).then(res => {
@@ -2761,6 +2760,34 @@
     for(const a of arr){ const d = Math.abs(a.n - n); if(d < bd){ bd = d; best = a; } }
     return best;
   }
+  // Reciters without their own ayah timings (most non-Hafs riwayat, e.g. al-Bazzi)
+  // still need accurate juz'/rub' positions. A flat ayah-index fraction is wildly
+  // off inside long surahs, so instead borrow a timed Hafs reciter's *fraction of
+  // the surah* at that ayah and scale it to this recording's own duration. The
+  // reference is Hafs, so its ayah numbers line up with JUZ_START directly.
+  const WERD_REF_READS = [118, 30, 123];   // Husary, Saad al-Ghamdi, al-Afasy (Hafs, full, timed)
+  const refTimingCache = {};
+  function fetchRefTiming(surahId){
+    if(refTimingCache[surahId]) return refTimingCache[surahId];
+    const tryRead = i => (i >= WERD_REF_READS.length) ? Promise.resolve([])
+      : fetchUnitTiming(WERD_REF_READS[i], surahId).then(t => t.length ? t : tryRead(i + 1));
+    return (refTimingCache[surahId] = tryRead(0).catch(() => []));
+  }
+  function unitApproxFromRef(item, token){
+    fetchRefTiming(item.surahId).then(ref => {
+      if(!cur || cur.token !== token) return;
+      if(ref && ref.length){
+        const last = ref[ref.length - 1], total = (last.t1 || last.t0) || 0;
+        if(total > 0){
+          const sA = nearestTiming(ref, cur.startAyah);
+          const eA = nearestTiming(ref, item.endAyah || cur.endAyah);
+          if(sA) cur.refStartFrac = Math.max(0, Math.min(1, sA.t0 / total));
+          if(eA) cur.refEndFrac = Math.max(0, Math.min(1, (eA.t1 || eA.t0) / total));
+        }
+      }
+      cur.hasTiming = false; cur.timingsReady = true; applyUnitTrim(); startUnitTick();
+    }).catch(() => { if(cur && cur.token === token){ cur.hasTiming = false; cur.timingsReady = true; applyUnitTrim(); startUnitTick(); } });
+  }
 
   function applyUnitTrim(){
     if(!cur || !cur.unit) return;
@@ -2769,9 +2796,13 @@
     if(cur.hasTiming){
       cur.playStart = cur.seekTime != null ? cur.seekTime : (cur.startT0 || 0);
       cur.playEnd = cur.endT1 != null ? cur.endT1 : d;
+    } else if(cur.refStartFrac != null){
+      // No own timing: a timed Hafs reciter's fraction-of-surah, scaled to this
+      // recording's duration — far closer than a flat ayah fraction.
+      cur.playStart = cur.seekTime != null ? cur.seekTime : cur.refStartFrac * d;
+      cur.playEnd = cur.refEndFrac != null ? cur.refEndFrac * d : d;
     } else {
-      // No timing for this reciter: approximate the position by ayah fraction of
-      // the surah's duration. Rough, but lands you near the right place.
+      // Last resort (reference unavailable): rough ayah-index fraction.
       const n = cur.surahAyat || 1;
       cur.playStart = cur.seekTime != null ? cur.seekTime : ((cur.startAyah - 1) / n) * d;
       cur.playEnd = Math.min(d, (cur.endAyah / n) * d);
@@ -2782,7 +2813,7 @@
     if(!cur.finalItem) cur.playEnd = d;
     // Lock in the trim (and seek to the start) once we know where the unit
     // begins: for timed reads that's when timings resolve; for approx it's now.
-    const ready = cur.hasTiming ? (cur.timingsReady || cur.seekTime != null) : true;
+    const ready = cur.timingsReady || cur.seekTime != null;
     if(!cur.trimApplied && ready){
       cur.trimApplied = true;
       if(cur.playStart > 0.3 && Math.abs(els.audio.currentTime - cur.playStart) > 1) els.audio.currentTime = cur.playStart;
