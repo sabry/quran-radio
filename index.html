@@ -369,6 +369,15 @@
     border-radius:6px; width:22px; height:20px; line-height:1; font-size:14px; cursor:pointer; margin:0 3px; padding:0; vertical-align:middle; }
   .matn-sync button:active{ background:rgba(201,162,75,0.28); }
   #matnSyncV{ font-variant-numeric:tabular-nums; min-width:36px; display:inline-block; text-align:center; }
+  /* حفظ (memorize) bar: shown only in the memorize sub-mode, below the reader */
+  .mz-bar{ display:none; align-items:center; justify-content:center; gap:12px; margin:10px 0 2px; flex-wrap:wrap; }
+  body.is-memorize .mz-bar{ display:flex; }
+  .mz-stat{ font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .mz-stat b{ color:var(--gold); font-weight:700; }
+  #mzMark{ background:rgba(201,162,75,0.14); border:1px solid var(--gold-soft); color:var(--gold);
+    border-radius:8px; padding:7px 14px; font-size:12.5px; cursor:pointer; font-family:inherit; white-space:nowrap; }
+  #mzMark:active{ background:rgba(201,162,75,0.30); }
+  #mzMark:disabled{ opacity:0.4; cursor:default; }
   .unit-hint{
     display:none;
     align-items:center;
@@ -836,7 +845,8 @@
          tabindex="0" aria-haspopup="true" aria-expanded="false">
       <span class="ar">الشاطبية</span><span class="sub" id="shatSubLabel">matn ▾</span>
       <div class="submenu" id="shatMenu" role="menu" aria-label="الشاطبية">
-        <button class="submenu-item" data-sub="matn"  role="menuitem"><span class="s-ar">استماع</span><span class="s-en">listen</span></button>
+        <button class="submenu-item" data-sub="matn"    role="menuitem"><span class="s-ar">مراجعة</span><span class="s-en">review</span></button>
+        <button class="submenu-item" data-sub="matnhfz" role="menuitem"><span class="s-ar">حفظ</span><span class="s-en">memorize</span></button>
         <button class="submenu-item" data-sub="game"  role="menuitem"><span class="s-ar">اختبار</span><span class="s-en">test</span></button>
         <button class="submenu-item" data-sub="study"    role="menuitem"><span class="s-ar">دراسة</span><span class="s-en">study</span></button>
         <button class="submenu-item" data-sub="progress" role="menuitem"><span class="s-ar">تقدّم</span><span class="s-en">progress</span></button>
@@ -937,6 +947,11 @@
         <span class="matn-sync" title="اضبط تزامن النص مع الصوت">· تزامن
           <button type="button" id="matnSyncE" aria-label="أبكر">‹</button><span id="matnSyncV">0.0s</span><button type="button" id="matnSyncL" aria-label="أأخر">›</button>
         </span>
+      </div>
+
+      <div class="mz-bar" id="mzBar">
+        <span class="mz-stat" id="mzStat">المحفوظ: <b>0</b> / 1173</span>
+        <button type="button" id="mzMark">✓ حفظت إلى هنا</button>
       </div>
 
       <div class="matn-reader" id="unitReader">
@@ -1194,6 +1209,7 @@
     [77,1121,1133,146],[78,1134,1159,435],[0,1160,1173,0]
   ];
   let matnMode = false;
+  let memorizeMode = false;   // حفظ: the memorize sub-mode of the matn player
   let unitMode = false;
   let duaMode = false;
   let gameMode = false;
@@ -1385,6 +1401,9 @@
     matnSyncV: document.getElementById('matnSyncV'),
     matnQueueList: document.getElementById('matnQueueList'),
     matnReader: document.getElementById('matnReader'),
+    mzBar: document.getElementById('mzBar'),
+    mzStat: document.getElementById('mzStat'),
+    mzMark: document.getElementById('mzMark'),
     matnScroll: document.getElementById('matnScroll'),
     matnTrack: document.getElementById('matnTrack'),
     matnThumb: document.getElementById('matnThumb'),
@@ -2402,7 +2421,7 @@
     cur.audioBayt = audioBayt;
     cur.curBayt = Math.min(cur.row[2], Math.max(cur.row[1], Math.floor(audioBayt + 0.001)));
     // Show the bab that the current bayt falls in.
-    if(cur.curBayt !== cur.shownBab){ cur.shownBab = cur.curBayt; els.surahName.textContent = matnBabTitle(cur.curBayt); }
+    if(cur.curBayt !== cur.shownBab){ cur.shownBab = cur.curBayt; els.surahName.textContent = matnBabTitle(cur.curBayt); if(memorizeMode) mzUpdateStat(); }
     // Scroll from a slightly delayed clock so the first bayt stays on screen a
     // moment longer and the text reads just behind the voice — but taper the lag
     // to zero near the range's end so the last bayt is reached, not skipped.
@@ -2502,7 +2521,32 @@
   function loadMatnProgress(){ try{ return JSON.parse(localStorage.getItem(SHAT_KEY)); }catch(e){ return null; } }
   function clearMatnProgress(){ try{ localStorage.removeItem(SHAT_KEY); }catch(e){} }
 
+  // ---- Ḥifẓ (memorization) progress — the single integer "last bayt memorized",
+  // shared verbatim with the تقدّم (progress) wheel in progress-pie.html. ------
+  const HIFZ_KEY = 'shatibiyya.progress', HIFZ_TOTAL = 1173;
+  function getHifz(){ try{ const v = parseInt(localStorage.getItem(HIFZ_KEY), 10); return (v >= 0 && v <= HIFZ_TOTAL) ? v : 0; }catch(e){ return 0; } }
+  function setHifz(v){ v = Math.min(HIFZ_TOTAL, Math.max(0, Math.round(v) || 0));
+    try{ localStorage.setItem(HIFZ_KEY, String(v)); }catch(e){}   // same-origin storage event syncs the wheel iframe
+    mzUpdateStat(); return v; }
+  function mzUpdateStat(){
+    if(!els.mzStat) return;
+    els.mzStat.innerHTML = 'المحفوظ: <b>' + getHifz() + '</b> / ' + HIFZ_TOTAL;
+    if(els.mzMark){
+      const b = (cur && cur.matn) ? cur.curBayt : null;
+      els.mzMark.disabled = !b;
+      els.mzMark.textContent = b ? ('✓ حفظت إلى البيت ' + b) : '✓ حفظت إلى هنا';
+    }
+  }
+
   function prepareMatnSetup(){
+    if(memorizeMode){                                   // حفظ: pick up right after the last memorized bayt
+      const start = Math.min(SHAT_TOTAL, getHifz() + 1);
+      els.matnFrom.value = start;
+      els.matnTo.value = Math.min(SHAT_TOTAL, start + 19);
+      els.matnResume.style.display = 'none';
+      mzUpdateStat();
+      return;
+    }
     const saved = loadMatnProgress();
     if(saved && saved.from){
       els.matnFrom.value = saved.from; els.matnTo.value = saved.to;
@@ -3345,7 +3389,8 @@
     try{ localStorage.setItem('muqri.mode', name); }catch(e){}   // remember the tab across refreshes
     fridayMode = name === 'friday';
     reviewMode = name === 'review';
-    matnMode = name === 'matn' || name === 'dmatn';
+    matnMode = name === 'matn' || name === 'dmatn' || name === 'matnhfz';
+    memorizeMode = name === 'matnhfz';
     if(matnMode) setActiveMatn(name === 'dmatn' ? 'durra' : 'shatibiyya');
     unitMode = name === 'werd' || name === 'tajweed';
     unitKind = unitMode ? name : null;
@@ -3355,7 +3400,7 @@
     progressMode = name === 'progress';
     filmMode = name === 'film';
     const dstudyMode = name === 'dstudy', dgameMode = name === 'dgame';
-    const shatChild = (name === 'matn' || name === 'game' || name === 'study' || name === 'progress' || name === 'film');
+    const shatChild = (name === 'matn' || name === 'matnhfz' || name === 'game' || name === 'study' || name === 'progress' || name === 'film');
     const durraChild = (name === 'dmatn' || name === 'dgame' || name === 'dstudy');
     [['radio', els.modeRadio], ['friday', els.modeFriday], ['review', els.modeReview],
      ['werd', els.modeWerd], ['tajweed', els.modeTajweed], ['dua', els.modeDua]]
@@ -3369,7 +3414,7 @@
     els.modeShatibiyya.setAttribute('aria-selected', String(shatChild));
     els.modeDurra.classList.toggle('active', durraChild);
     els.modeDurra.setAttribute('aria-selected', String(durraChild));
-    const subLabels = { matn:'استماع', game:'اختبار', study:'دراسة', progress:'تقدّم', film:'فيلم' };
+    const subLabels = { matn:'مراجعة', matnhfz:'حفظ', game:'اختبار', study:'دراسة', progress:'تقدّم', film:'فيلم' };
     els.shatSubLabel.textContent = (shatChild ? subLabels[name] : 'matn') + ' ▾';
     const dSubLabels = { dmatn:'استماع', dgame:'اختبار', dstudy:'دراسة' };
     els.durraSubLabel.textContent = (durraChild ? dSubLabels[name] : 'listen') + ' ▾';
@@ -3379,7 +3424,8 @@
       it.classList.toggle('active', it.dataset.sub === name));
     els.brandTag.textContent = name === 'friday' ? "Friday · Surat al-Kahf"
       : name === 'review' ? "Review · by juz'"
-      : name === 'matn' ? "Matn · Ash-Shāṭibiyyah"
+      : name === 'matn' ? "Murājaʿa · Ash-Shāṭibiyyah"
+      : name === 'matnhfz' ? "Ḥifẓ · Ash-Shāṭibiyyah"
       : name === 'dmatn' ? "Matn · Ad-Durra al-Muḍiyya"
       : name === 'dstudy' ? "Qurrāʾ · Ad-Durra"
       : name === 'dgame' ? "Ikhtibār · Ad-Durra"
@@ -3396,6 +3442,7 @@
     els.unitSetup.style.display = unitMode ? 'block' : 'none';
     document.body.classList.toggle('is-review', reviewMode);
     document.body.classList.toggle('is-matn', matnMode);
+    document.body.classList.toggle('is-memorize', memorizeMode);
     document.body.classList.toggle('is-unit', unitMode);
     document.body.classList.toggle('is-dua', duaMode);
     document.body.classList.toggle('is-game', gameMode);
@@ -3925,6 +3972,19 @@
     if(!saved) return;
     if(shatAyat && shatAudioUrls) startMatn(saved.from, saved.to, saved);
     else loadMatn().then(() => startMatn(saved.from, saved.to, saved)).catch(() => {});
+  });
+  // حفظ: mark memorization up to the bayt now playing (never moves backward)
+  els.mzMark.addEventListener('click', () => {
+    if(!cur || !cur.matn || !cur.curBayt) return;
+    const v = setHifz(Math.max(getHifz(), cur.curBayt));
+    setStatus('حُفِظ إلى البيت ' + v + ' — بارك الله فيك');
+  });
+  // two-way live sync: the تقدّم wheel (its own iframe) writes the same key;
+  // a same-origin storage event lands here, so the counter and start-point follow
+  window.addEventListener('storage', e => {
+    if(e.key !== 'shatibiyya.progress') return;
+    mzUpdateStat();
+    if(memorizeMode && !matnState) prepareMatnSetup();   // not started yet → refresh the "start at" default
   });
   els.matnQueueList.addEventListener('click', e => {
     const it = e.target.closest('.rq-item');

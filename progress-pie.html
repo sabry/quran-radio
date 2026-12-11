@@ -140,6 +140,7 @@
   </div>
 
   <div id="mapView">
+    <div class="ref show" id="ref"></div>
     <div class="section">
       <div class="sec-head">
         <div><span class="sec-title">خريطة القرّاء ورموز الجماعات</span>
@@ -156,8 +157,6 @@
         <div class="map-cap" id="qmCap"></div>
       </div>
     </div>
-    <div class="reftoggle"><button id="refbtn">إظهار جدول القرّاء والرموز ▾</button></div>
-    <div class="ref" id="ref"></div>
   </div>
 </div>
 
@@ -279,6 +278,10 @@
   $('value').addEventListener('input', () => render(parseInt($('value').value,10)));
   $('slider').addEventListener('input', () => render(parseInt($('slider').value,10)));
   render(start);
+  // live-sync: the حفظ (memorize) tab in the parent app writes the same key; reflect it at once
+  window.addEventListener('storage', e => {
+    if(e.key === KEY){ const n = parseInt(e.newValue, 10); if(n >= 0 && n <= TOTAL) render(n); }
+  });
 })();
 </script>
 
@@ -467,8 +470,6 @@
     el('ref').innerHTML=h;
   }
   buildRef();
-  el('refbtn').onclick=function(){ const r=el('ref'); const on=r.classList.toggle('show');
-    this.textContent = on ? 'إخفاء جدول القرّاء والرموز ▴' : 'إظهار جدول القرّاء والرموز ▾'; };
 })();
 </script>
 </body>
