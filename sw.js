@@ -3,8 +3,8 @@
    (fonts + the King Fahd Complex text data on jsDelivr). Audio streams and the
    CORS relays are deliberately left untouched so playback and the proxy
    fallback behave exactly as before. Bump CACHE to invalidate on deploy. */
-const CACHE = 'muqri-v136';
-const RUNTIME = 'muqri-v136-runtime';
+const CACHE = 'muqri-v137';
+const RUNTIME = 'muqri-v137-runtime';
 const SHELL = [
   './',
   './index.html',
@@ -16,7 +16,7 @@ const SHELL = [
   './shatibiyya-abyat.json',
   './durra-abyat.json',
   './shatibiyya-times.json',
-  './shatibiyya-split.json',
+  './shatibiyya-split.json?v=136',
   './durra-times.json',
   './manifest.webmanifest',
   './icons/icon-192.png',

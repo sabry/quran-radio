@@ -2243,7 +2243,7 @@
   function loadShatSplit(){
     if(AM.id !== 'shatibiyya') return Promise.resolve(null);
     if(SHAT_SPLIT) return Promise.resolve(SHAT_SPLIT);
-    return fetch('./shatibiyya-split.json').then(r => r.ok ? r.json() : null)
+    return fetch('./shatibiyya-split.json?v=136').then(r => r.ok ? r.json() : null)
       .then(j => { SHAT_SPLIT = j || {}; return SHAT_SPLIT; }).catch(() => { SHAT_SPLIT = {}; return SHAT_SPLIT; });
   }
   // The display halves for a bayt: the authoritative split if we have it, else
