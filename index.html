@@ -2236,7 +2236,26 @@
     return fetch(AM.timesData).then(r => r.ok ? r.json() : null)
       .then(j => { AM._times = j; return j; }).catch(() => null);
   }
-  function loadMatn(){ return Promise.all([loadMatnText(), loadShatAudio(), loadMatnTimes()]); }
+  // Authoritative hemistich split for the Shāṭibiyyah (abyāt 1–1092, from the
+  // source's own «...» dividers). Preferred over the scrape so each bayt breaks
+  // at the true caesura rather than a word-count guess. Loaded once.
+  let SHAT_SPLIT = null;
+  function loadShatSplit(){
+    if(AM.id !== 'shatibiyya') return Promise.resolve(null);
+    if(SHAT_SPLIT) return Promise.resolve(SHAT_SPLIT);
+    return fetch('./shatibiyya-split.json').then(r => r.ok ? r.json() : null)
+      .then(j => { SHAT_SPLIT = j || {}; return SHAT_SPLIT; }).catch(() => { SHAT_SPLIT = {}; return SHAT_SPLIT; });
+  }
+  // The display halves for a bayt: the authoritative split if we have it, else
+  // the scraped sadr/ajz, else a word-count midpoint so it's never one line.
+  function matnHalves(n){
+    const ov = (AM.id === 'shatibiyya' && SHAT_SPLIT && SHAT_SPLIT[n]);
+    if(ov) return { sadr: ov[0], ajz: ov[1] };
+    let a = (shatAyat && shatAyat[n]) || { sadr: '', ajz: '' };
+    if(!a.ajz && a.sadr) a = splitHemistichs(a.sadr);
+    return a;
+  }
+  function loadMatn(){ return Promise.all([loadMatnText(), loadShatAudio(), loadMatnTimes(), loadShatSplit()]); }
   function shatAudioUrl(){ return SHAT_AUDIO_URL; }
   // The bab title for a given bayt (from SHAT_MAP), shown as the recitation moves.
   function matnBabTitle(bayt){
@@ -2389,8 +2408,7 @@
     if(!matnState || !shatAyat){ els.matnScroll.innerHTML = ''; matnLines = []; return; }
     let html = '';
     for(let n = matnState.from; n <= matnState.to; n++){
-      let a = shatAyat[n] || { sadr: '', ajz: '' };
-      if(!a.ajz && a.sadr) a = splitHemistichs(a.sadr);   // divide a one-line bayt into two shaṭr at display time
+      const a = matnHalves(n);   // authoritative split → scrape → midpoint fallback
       html += '<div class="matn-line" data-bayt="' + n + '">' +
         '<span class="h">' + a.sadr + '</span>' +
         (a.ajz ? '<span class="h">' + a.ajz + '</span>' : '') +
@@ -2586,11 +2604,11 @@
     const hi = Math.min(to, lo + 120);
     let html = '';
     for(let n = lo; n <= hi; n++){
-      const a = shatAyat[n]; if(!a) continue;
+      if(!shatAyat[n] && !(SHAT_SPLIT && SHAT_SPLIT[n])) continue;
       const cls = n === curB ? 'current' : (curB > 0 && n < curB ? 'done' : '');
       html += '<div class="rq-item ' + cls + '" data-bayt="' + n + '">' +
         '<span class="rq-tag">' + n + '</span>' +
-        '<span class="rq-name" style="font-family:Amiri,serif;font-size:14px">' + a.sadr + '</span></div>';
+        '<span class="rq-name" style="font-family:Amiri,serif;font-size:14px">' + matnHalves(n).sadr + '</span></div>';
     }
     els.matnQueueList.innerHTML = html;
     const el = els.matnQueueList.querySelector('.rq-item.current');
