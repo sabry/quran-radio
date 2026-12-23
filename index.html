@@ -1183,11 +1183,20 @@
   // The matn text is fetched + parsed once through the CORS relays (slow), then
   // cached so later opens are instant. Only a *complete* parse is cached — a
   // partial fetch must never persist, or ranges in the missing part would break.
-  const MATN_TEXT_CACHE = 'muqri.matn.text.v2';
+  const MATN_TEXT_CACHE = 'muqri.matn.text.v3';
   function matnTextComplete(ay){
     if(!ay) return false;
-    for(let n = 1; n <= SHAT_TOTAL; n++){ if(!ay[n]) return false; }
+    for(let n = 1; n <= SHAT_TOTAL; n++){ if(!ay[n] || !ay[n].ajz) return false; }
     return true;
+  }
+  // Split a one-line bayt into two balanced hemistichs (shaṭr) by word count,
+  // used when the source omits the «...» separator. The Shāṭibiyyah is a single
+  // uniform meter, so every bayt divides into two roughly equal halves.
+  function splitHemistichs(s){
+    const w = (s || '').trim().split(/\s+/).filter(Boolean);
+    if(w.length < 2) return { sadr: (s || '').trim(), ajz: '' };
+    const mid = Math.round(w.length / 2);
+    return { sadr: w.slice(0, mid).join(' '), ajz: w.slice(mid).join(' ') };
   }
   let SHAT_TOTAL = 1173;
   let SHAT_MAP = [
@@ -2138,7 +2147,9 @@
       let t = html.replace(/<\s*(br|\/p|\/div|\/li|\/h[1-6]|\/tr)\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ');
       const ta = document.createElement('textarea'); ta.innerHTML = t; t = ta.value;
       const lines = t.split(/\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
-      const SEPR = /\s(?:\.\.\.|…|\.{2,})\s/;
+      // Two halves of a bayt are divided by an ellipsis (…/..+) or star ٭, with
+      // or without surrounding spaces; abyāt that omit it fall back to a split.
+      const SEPR = /\s*(?:\.{2,}|…|٭)\s*/;
       const isBayt = s => /^(\d{1,4})\s*[-–]\s*\S/.test(s) && +s.match(/^(\d+)/)[1] <= SHAT_TOTAL;
       const headWord = s => /(بَاب|باب|ذِكْر|ذكر|سُوْرَة|سُورَة|سورة|مِنْ سُ|مِنْ سو|وَمِنْ|ومن سو|مُقَدّ|مقدم|الخاتمة|فَرْش|فرش)/.test(s);
       const ay = {}, titles = {};
@@ -2147,8 +2158,12 @@
         if(isBayt(ln)){
           const n = +ln.match(/^(\d+)/)[1];
           const rest = ln.replace(/^(\d{1,4})\s*[-–]\s*/, '');
-          if(SEPR.test(rest)){ const p = rest.split(SEPR); ay[n] = { sadr: p[0].trim(), ajz: p.slice(1).join(' ').trim() }; }
-          else ay[n] = { sadr: rest.trim(), ajz: '' };
+          let bt;
+          if(SEPR.test(rest)){ const p = rest.split(SEPR).map(s => s.trim()).filter(Boolean);
+            bt = { sadr: p[0] || '', ajz: p.slice(1).join(' ') }; }
+          else bt = { sadr: rest.trim(), ajz: '' };
+          if(!bt.ajz) bt = splitHemistichs(bt.sadr);   // never leave a bayt as a single line
+          ay[n] = bt;
           if(pendingHead){ titles[n] = pendingHead; pendingHead = null; }
         } else if(/[؀-ۿ]/.test(ln) && headWord(ln) && !/\(676\)/.test(ln)){
           pendingHead = ln.replace(/\s*\(\d+\)\s*$/, '').replace(/[()]/g, '').trim();
