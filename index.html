@@ -2092,6 +2092,7 @@
   // Nothing plays until the listener asks for it. The play button both begins
   // a mode and toggles it thereafter.
   function togglePlay(){
+    matnLoopCancel();   // user is driving now — drop any pending loop restart
     if(!els.audio.paused){ els.audio.pause(); return; }
     if(cur && els.audio.src){ els.audio.play().catch(() => {}); return; }  // resume current
     if(reviewMode){
@@ -2285,6 +2286,8 @@
         : 'No recitation for that range.');
       return;
     }
+    matnLoopCancel();
+    if(!memorizeMode) saveMatnRange(from, to);   // review: remember this range
     matnState = { from, to, rows, idx: 0 };
     let idx = 0, seek = null;
     if(resume && resume.from === from && resume.to === to){
@@ -2477,11 +2480,9 @@
       if(moreRows){
         if(!advancing){ advancing = true; matnAdvance().finally(() => { advancing = false; }); }
       } else {
-        // End of the chosen range (hands-off): stop and hold. Manual nav sets
-        // cur.roam, which skips this so the transport can leave the range.
-        els.audio.pause();
-        if(els.audio.currentTime > cur.playEnd) els.audio.currentTime = Math.max(cur.playStart, cur.playEnd - 0.05);
-        if(matnState) matnComplete();
+        // End of the chosen range (hands-off): loop it after a short pause.
+        // Manual nav sets cur.roam, which skips this so the transport can roam.
+        matnLoopRestart();
       }
       return;
     }
@@ -2504,6 +2505,7 @@
 
   // Once outside the chosen range, unlock the auto-stop so playback roams freely.
   function matnCheckRoam(){
+    matnLoopCancel();   // manual navigation cancels the auto-loop
     if(cur && cur.matn && (els.audio.currentTime < cur.playStart - 0.2 || els.audio.currentTime > cur.playEnd + 0.2)) cur.roam = true;
   }
   function nextBayt(){
@@ -2549,6 +2551,35 @@
   function loadMatnProgress(){ try{ return JSON.parse(localStorage.getItem(SHAT_KEY)); }catch(e){ return null; } }
   function clearMatnProgress(){ try{ localStorage.removeItem(SHAT_KEY); }catch(e){} }
 
+  // Sticky per-matn range (independent of resume-progress, which clears on finish):
+  // remember the last from/to the listener chose, per matn, so the review tab
+  // reopens where they left it instead of snapping back to the default window.
+  function matnRangeKey(){ return 'muqri.matn.range.' + (AM && AM.id || 'shatibiyya'); }
+  function loadMatnRange(){ try{ return JSON.parse(localStorage.getItem(matnRangeKey())); }catch(e){ return null; } }
+  function saveMatnRange(from, to){ try{ localStorage.setItem(matnRangeKey(), JSON.stringify({ from: from, to: to })); }catch(e){} }
+
+  // Loop the chosen range hands-off: at the end, pause a couple of seconds, then
+  // seek back to the start and play it again — for both review and memorize.
+  const MATN_LOOP_PAUSE = 2200;
+  let matnLoopTimer = null;
+  function matnLoopCancel(){ if(matnLoopTimer){ clearTimeout(matnLoopTimer); matnLoopTimer = null; } }
+  function matnLoopRestart(){
+    if(matnLoopTimer) return;             // a pause is already scheduled
+    els.audio.pause();
+    if(els.audio.currentTime > cur.playEnd) els.audio.currentTime = Math.max(cur.playStart, cur.playEnd - 0.05);
+    els.eyebrow.textContent = '↻ …';
+    saveMatnProgress(true);
+    matnLoopTimer = setTimeout(() => {
+      matnLoopTimer = null;
+      if(!cur || !cur.matn) return;
+      els.audio.currentTime = cur.playStart;
+      matnOffset = 0;
+      els.eyebrow.textContent = AM.labelAr;
+      els.audio.play().catch(() => {});
+      startMatnTick();
+    }, MATN_LOOP_PAUSE);
+  }
+
   // ---- Ḥifẓ (memorization) progress — the single integer "last bayt memorized",
   // shared verbatim with the تقدّم (progress) wheel in progress-pie.html. ------
   const HIFZ_KEY = 'shatibiyya.progress', HIFZ_TOTAL = 1173;
@@ -2570,21 +2601,27 @@
     if(memorizeMode){                                   // حفظ: pick up right after the last memorized bayt
       const start = Math.min(SHAT_TOTAL, getHifz() + 1);
       els.matnFrom.value = start;
-      els.matnTo.value = Math.min(SHAT_TOTAL, start + 19);
+      els.matnTo.value = Math.min(SHAT_TOTAL, start + 20);
       els.matnResume.style.display = 'none';
       mzUpdateStat();
       return;
     }
+    // review: restore the last range chosen for this matn (sticky), defaulting
+    // to a 20-bayt window from the start.
+    const r = loadMatnRange();
+    let from = (r && r.from) ? r.from : 1;
+    from = Math.min(SHAT_TOTAL, Math.max(1, from));
+    let to = (r && r.to) ? r.to : (from + 20);
+    to = Math.min(SHAT_TOTAL, Math.max(from, to));
+    els.matnFrom.value = from;
+    els.matnTo.value = to;
     const saved = loadMatnProgress();
     if(saved && saved.from){
-      els.matnFrom.value = saved.from; els.matnTo.value = saved.to;
       els.matnResume.querySelector('.txt').textContent =
         '↻ Resume abyāt ' + saved.from + '–' + saved.to + ' · bayt ' + (saved.bayt || saved.from);
       els.matnResume.style.display = 'block';
     } else {
       els.matnResume.style.display = 'none';
-      if(!els.matnFrom.value) els.matnFrom.value = 1;
-      if(!els.matnTo.value) els.matnTo.value = 20;
     }
   }
 
@@ -3487,6 +3524,7 @@
     if(dgameMode && !els.dGameFrame.src) els.dGameFrame.src = 'durra-keys.html';
     // Switching tabs never auto-plays; it pauses and resets to a ready state,
     // then waits for the play button (radio/friday) or Start (review).
+    matnLoopCancel();
     els.audio.pause();
     els.audio.removeAttribute('src');
     nextTrack = null;
@@ -3990,6 +4028,12 @@
     if(saved) startReview(saved.fromJuz, saved.toJuz, saved);
   });
 
+  // Picking a start point defaults the end to start + 20 (a one-page window);
+  // the listener can still override the end before pressing Start.
+  els.matnFrom.addEventListener('input', () => {
+    const f = Math.min(SHAT_TOTAL, Math.max(1, parseInt(els.matnFrom.value, 10) || 1));
+    els.matnTo.value = Math.min(SHAT_TOTAL, f + 20);
+  });
   els.matnStart.addEventListener('click', () => {
     if(shatAyat && shatAudioUrls) startMatn(+els.matnFrom.value, +els.matnTo.value, null);   // sync: keep the gesture
     else loadMatn().then(() => startMatn(+els.matnFrom.value, +els.matnTo.value, null))
